@@ -157,7 +157,7 @@ input[type=time]{min-height:46px}
 
 <section id="sec_heures">
 <h2 data-n>Heures</h2>
-<p class="hint">Heure d'arrivée et de départ, au quart d'heure. Ajoute une plage pour chaque coupure ou retour (nuit possible).</p>
+<p class="hint">Heure d'arrivée et de départ, arrondies automatiquement au quart d'heure le plus proche. Ajoute une plage pour chaque coupure ou retour (nuit possible).</p>
 <div id="hours"></div>
 <button class="small" id="addh" type="button">+ Ajouter un intervenant</button>
 </section>
@@ -903,17 +903,24 @@ function paintSeg(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-seg] button');if(!b)return;const k=b.parentNode.dataset.seg;state.seg[k]=state.seg[k]===b.dataset.v?'':b.dataset.v;paintSeg();save()});
 
 function mins(v){const m=/^(\d{1,2})[h:](\d{2})$/.exec(String(v||'').trim());return m?(+m[1])*60+(+m[2]):null}
-function span(p){const a=mins(p.d),b=mins(p.f);if(a==null||b==null)return 0;return b>=a?b-a:b+1440-a}
-function dur(h){const t=(h.p||[]).reduce((s,p)=>s+span(p),0);return t?Math.floor(t/60)+'h'+String(t%60).padStart(2,'0'):''}
+function isTest(){const d=String($('dossier').value||'').replace(/\s/g,'').toUpperCase();return TEST_BUILD||/^D-?2609(9\d)$/.test(d)}
+function q15(v){const m=mins(v);if(m==null)return v?String(v):'';const r=Math.round(m/15)*15%1440;return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0')}
+function q15m(v){const m=mins(q15(v));return m}
+function span(p){const a=q15m(p.d),b=q15m(p.f);if(a==null||b==null)return 0;return b>=a?b-a:b+1440-a}
+function fmtd(t){return t?Math.floor(t/60)+'h'+String(t%60).padStart(2,'0'):''}
+function durm(h){return (h.p||[]).reduce((s,p)=>s+span(p),0)}
+function dur(h){return fmtd(durm(h))}
+function durAll(){return state.hours.reduce((s,h)=>s+durm(h),0)}
+function paintAll(){const e=$('totall');if(!e)return;const n=state.hours.filter(h=>durm(h)>0).length;e.style.display=n>1?'':'none';e.innerHTML='Total heures-personnes : <b>'+(fmtd(durAll())||'—')+'</b>'}
 const hfix=h=>h.p?h:{n:h.n||'',p:[{d:h.d||'',f:h.f||''},{d:h.d2||'',f:h.f2||''}]};
-function drawHours(){state.hours=state.hours.map(hfix);
+function drawHours(){state.hours=state.hours.map(hfix);state.hours.forEach(h=>h.p.forEach(p=>{p.d=q15(p.d);p.f=q15(p.f)}));
  $('hours').innerHTML=state.hours.map((h,i)=>`<div class="hcard"><input data-h="${i}" data-k2="n" value="${esc(h.n)}" placeholder="${i?'Apprenti / 2e intervenant':'Technicien'}" aria-label="Nom intervenant ${i+1}">
- ${h.p.map((p,j)=>`<div class="plage"><div><label>Plage ${j+1} : arrivée</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="d" value="${esc(p.d)}"><button type="button" class="now" data-now="${i}.${j}.d">Maintenant</button></div><div><label>départ${mins(p.f)!=null&&mins(p.f)<mins(p.d)?' (nuit)':''}</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="f" value="${esc(p.f)}"><button type="button" class="now" data-now="${i}.${j}.f">Maintenant</button></div></div>`).join('')}
+ ${h.p.map((p,j)=>`<div class="plage"><div><label>Plage ${j+1} : arrivée</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="d" value="${esc(p.d)}"><button type="button" class="now" data-now="${i}.${j}.d">Maintenant</button></div><div><label>départ${q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':''}</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="f" value="${esc(p.f)}"><button type="button" class="now" data-now="${i}.${j}.f">Maintenant</button></div></div>`).join('')}
  <button class="small" type="button" data-addp="${i}">+ Ajouter une plage</button>
- <div class="htot">Total : <span id="tot${i}">${dur(h)||'—'}</span></div></div>`).join('');
+ <div class="htot">Total : <span id="tot${i}">${dur(h)||'—'}</span></div></div>`).join('')+'<div class="htot" id="totall"></div>';paintAll();
 }
-const onH=e=>{const t=e.target;if(t.dataset.h==null||!t.dataset.k2)return;const h=state.hours[t.dataset.h];if(t.dataset.k2==='n')h.n=t.value;else h.p[t.dataset.p][t.dataset.k2]=t.value;$('tot'+t.dataset.h).textContent=dur(h)||'—';save()};
-$('hours').addEventListener('input',onH);$('hours').addEventListener('change',onH);
+const onH=e=>{const t=e.target;if(t.dataset.h==null||!t.dataset.k2)return;const h=state.hours[t.dataset.h];if(t.dataset.k2==='n')h.n=t.value;else{const r=q15(t.value);h.p[t.dataset.p][t.dataset.k2]=r;if(e.type==='change'&&t.value!==r){drawHours();save();return}}$('tot'+t.dataset.h).textContent=dur(h)||'—';paintAll();save()};
+$('hours').addEventListener('input',onH);$('hours').addEventListener('change',onH);$('hours').addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.p!=null&&t.value&&q15(t.value)!==t.value){onH({target:t,type:'change'})}});
 $('hours').addEventListener('click',e=>{const nb=e.target.closest('[data-now]');if(nb){const [i,j,k]=nb.dataset.now.split('.');const d=new Date();const m=Math.round((d.getHours()*60+d.getMinutes())/15)*15%1440;state.hours[i].p[j][k]=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');drawHours();save();return}const b=e.target.closest('[data-addp]');if(!b)return;state.hours[b.dataset.addp].p.push({d:'',f:''});drawHours();save()});
 $('addh').onclick=()=>{state.hours.push({n:'',p:[{d:'',f:''}]});drawHours();save()};
 
@@ -1025,8 +1032,8 @@ function makePDF(){
  title('Chantier');KV([['Client',v('client')],['Adresse',v('adresse')],['Contact sur place',v('contact')],['Technicien',v('tech')],[$('lab_objet').textContent.replace(' (rempli par le bureau)',''),v('objet')]]);
  const SEC={
   ar:()=>{},prot:()=>{},demande:()=>{},photos:()=>{},valid:()=>{},
-  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>(p.d||'?').replace(':','h')+' - '+(p.f||'?').replace(':','h')+(mins(p.f)<mins(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length){title('Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
-  suite:()=>{const sv=S('suite');if(!sv)return;title($('h_suite').textContent.replace(/^\d+\.\s*/,''));KV([[sv==='Devis à faire'?'DEVIS À FAIRE':sv==='Réserves à lever'?'RÉSERVES À LEVER':sv==='À revenir'?'À REVENIR':'Suite',SEGS.suite.box.includes(sv)?v('suite_desc'):sv]])}};
+  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>(q15(p.d)||'?').replace(':','h')+' - '+(q15(p.f)||'?').replace(':','h')+(q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length>1)rows.push(['Total heures-personnes','',fmtd(durAll())]);if(rows.length){title('Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
+  suite:()=>{const sv=S('suite');if(!sv)return;title($('h_suite').textContent.replace(/^\d+\.\s*/,''));KV([[sv==='Devis à faire'?(isTest()?'TEST FICTIF - PAS DE DEVIS':'DEVIS À FAIRE'):sv==='Réserves à lever'?'RÉSERVES À LEVER':sv==='À revenir'?'À REVENIR':'Suite',SEGS.suite.box.includes(sv)?v('suite_desc'):sv]])}};
  if(FI.s.includes('ar')||FI.s.includes('prot')){const r=[];if(FI.s.includes('ar'))r.push(['Constat conforme à la demande',S('ar')+(S('ar')==='Non'&&v('constat')?' : '+v('constat'):'')]);if(FI.s.includes('prot'))r.push(['Protections et coupures',S('prot')]);if(r.some(x=>x[1])){title(FI.s.includes('ar')?"Arrivée et protection":"Protection");KV(r)}}
  const stepPDF=st=>{
   if(isGroup(st)){const n=X()['#'+st.id]||st.n;title(st.l);for(let j=0;j<n;j++){const pre=st.id+'.'+j+'.';if(j>0&&blockEmpty(pre))continue;const vis=st.f.filter(f=>visible(f,pre));
@@ -1055,8 +1062,11 @@ function makePDF(){
    doc.setFontSize(9);doc.setFont('helvetica','normal');const capL=doc.splitTextToSize(clean((p.t||'Photo')+(p.cap?' : '+p.cap:'')),CW);room(h+6+capL.length*4);doc.addImage(p.src,'JPEG',M,y,w,h);doc.setTextColor(...NAVY);doc.text(capL,M,y+h+5);y+=h+6+capL.length*4})
  }
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(120,128,140);
-  doc.text('ENERGIES PLOMBERIE CHAUFFAGE SANITAIRE - SARL au capital de 4 000 EUR - RCS Aix-en-Provence 521 897 140 - SIRET 521 897 140 00047 - APE 4322A - TVA FR76 521 897 140',W/2,289,{align:'center'});
-  doc.text(i+' / '+n,W-M,293,{align:'right'});if(TEST_BUILD){doc.setFontSize(9);doc.setTextColor(...OR);doc.text('VERSION TEST - DONNEES FICTIVES - SANS VALEUR',M,293)}}
+  doc.setDrawColor(...LIGHT);doc.setLineWidth(0.3);doc.line(M,281,W-M,281);
+  const FL=['ENERGIES PLOMBERIE CHAUFFAGE SANITAIRE - SARL au capital de 4 000 EUR - RCS Aix-en-Provence 521 897 140','SIRET 521 897 140 00047 - APE 4322A - TVA FR76 521 897 140'];
+  let fs=7;while(fs>5&&Math.max(...FL.map(t=>doc.getTextWidth(t)))>CW){fs-=0.5;doc.setFontSize(fs)}
+  doc.text(FL[0],W/2,284.5,{align:'center'});doc.text(FL[1],W/2,287.8,{align:'center'});
+  doc.setFontSize(8);doc.setTextColor(120,128,140);doc.text(i+' / '+n,W-M,292.5,{align:'right'});if(TEST_BUILD){doc.setFontSize(8.5);doc.setTextColor(...OR);doc.text('VERSION TEST - DONNEES FICTIVES - SANS VALEUR',M,292.5)}}
  return doc;
 }
 $('pdf').onclick=async()=>{
@@ -1093,7 +1103,7 @@ $('pdf').onclick=async()=>{
  const files=[new File([doc.output('blob')],name,{type:'application/pdf'})];
  const base=name.replace(/\.pdf$/,'');
  photos.forEach((p,i)=>{const bin=atob(p.src.split(',')[1]),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);files.push(new File([u],base+' - photo '+(i+1)+(p.t?' '+p.t.toLowerCase():'')+'.jpg',{type:'image/jpeg'}))});
- const text='Fiche '+base+({'Devis à faire':' - DEVIS A FAIRE','À revenir':' - A REVENIR','Réserves à lever':' - RESERVES'}[state.seg.suite]||'');
+ const text='Fiche '+base+({'Devis à faire':isTest()?' - TEST FICTIF - PAS DE DEVIS':' - DEVIS A FAIRE','À revenir':' - A REVENIR','Réserves à lever':' - RESERVES'}[state.seg.suite]||'');
  if(navigator.canShare&&navigator.canShare({files})){
   try{await navigator.share({files,title:base,text});state.sent=Date.now();state.sentName=base;save();showDone();m.textContent='PDF créé. Dans le menu, choisis Mail, envoie à '+BUREAU+', puis vérifie que le mail est bien parti (le partage seul ne prouve pas l\'envoi).'}catch(e){m.textContent=e.name==='AbortError'?'Envoi annulé.':'Partage impossible, réessayez.'}
  }else{
