@@ -47,6 +47,7 @@ input:focus,textarea:focus{outline:2px solid var(--or);border-color:var(--or)}
 .hgrid label{margin:0 0 2px;font-size:12px}
 select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 6px;background:light-dark(#fbfcfd,#0e1638);font:inherit;font-size:16px;color:inherit;min-height:46px}
 .req{color:#b3261e}
+#dl{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}#dl[hidden]{display:none!important}#dl h2{font-size:20px;margin:0 0 8px}#dl p{color:var(--mute);margin:6px 0}#dl a.dlf{display:block;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:bold;word-break:break-all}#dl a.zip{background:var(--or,#FF761E);color:#00135F;border:0}#dl code{display:block;user-select:all;padding:8px;border:1px dashed var(--line);border-radius:8px;word-break:break-all}#dl button{min-height:44px;width:100%;margin-top:12px}
 #done{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px}#done[hidden]{display:none!important}#done h2{font-size:22px;margin:0}#done p{margin:0;color:var(--mute)}#done button{min-height:50px;width:100%;max-width:340px;border-radius:10px;font-weight:bold;font-size:16px}#done .b1{background:var(--navy);color:#fff;border:0}#done .b2{background:transparent;border:1px solid var(--line);color:inherit}
 .calc b.ko{color:#b3261e}
 .rowl select{padding:8px 4px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fbfcfd,#0e1638);color:inherit}
@@ -67,6 +68,8 @@ details.more{margin-top:12px;border-top:1px dashed var(--line);padding-top:6px}d
 .plage{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end;margin-top:6px}
 input[type=time]{min-height:46px}
 .htot{margin-top:8px;font-weight:bold}
+#saved.bad{color:#b91c1c;font-weight:bold}.vlist{margin-top:6px;font-size:14px}.vlist button,.legbox button{display:block;width:100%;text-align:left;min-height:44px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;padding:6px 10px}.legbox{margin-top:8px;padding:10px;border:1px solid var(--or);border-radius:8px;font-size:14px}
+.pday{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pday label{width:100%;margin:0}.pday select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:15px;background:transparent;color:inherit}.zwarn{color:#b45309;font-weight:bold;font-size:13px}.pday .small{width:auto;min-height:40px;padding:0 12px;margin:0}.pday select{flex:1}
 .small{background:transparent;border:1px dashed var(--line);border-radius:8px;min-height:44px;width:100%;color:var(--mute)}
 .pad{border:2px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;width:100%;height:170px;display:block}
 .padbar{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
@@ -120,7 +123,7 @@ input[type=time]{min-height:46px}
 <div><label for="tech">Technicien</label><input id="tech"></div>
 <div><label for="contact">Contact sur place</label><input id="contact"></div>
 </div>
-<div class="visit" id="visit" hidden><span id="visn"></span><button type="button" id="newvis">Nouvelle visite</button></div>
+<div class="visit" id="visit" hidden><span id="visn"></span><button type="button" id="newvis">Nouvelle visite</button></div><div class="vlist" id="vlist" hidden></div><div class="legbox" id="legbox" hidden></div>
 <div class="warn" id="sentwarn" hidden></div>
 </section>
 
@@ -182,6 +185,7 @@ input[type=time]{min-height:46px}
 <label for="motif">Si le client ne signe pas : motif</label><textarea id="motif" rows="1"></textarea></div>
 </section>
 </main>
+<div id="dl" hidden><h2>Partage indisponible : fichiers à télécharger</h2><p><b>Rien n'a été envoyé.</b> Télécharge le PDF et les photos (ou l'archive complète), puis joins-les à un mail à <b id="dlto"></b> avec cet objet :</p><code id="dlsubj"></code><div id="dlfiles"></div><button type="button" id="dlclose">Revenir à la fiche</button></div>
 <div id="done" hidden><div style="font-size:48px">📤</div><h2>PDF prêt : envoi à vérifier</h2><p id="donetxt"></p><p><b>Le menu de partage ne prouve pas que le mail est parti.</b> Ouvre Mail › <b>Envoyés</b> : le message « Fiche … » doit y être. S'il est resté dans « Boîte d'envoi » ou « Brouillons », renvoie-le.</p><p>Ensuite seulement, tu peux fermer cet onglet.</p><button type="button" class="b2" id="reopen">Rouvrir la fiche pour la modifier</button><button type="button" class="b2" id="donenew">Nouvelle visite sur ce dossier</button></div>
 <div class="go"><button id="pdf" type="button">Terminer et envoyer au bureau</button><p class="msg" id="msg"></p><p class="msg" id="saved"></p></div>
 
@@ -644,6 +648,8 @@ const FICHES={
    S('type','Type',["Split mural","Console","Cassette","Gainable","PAC air-eau"],{req:true}),
    T('marque','Marque et modèle',{req:true}),T('lieu','Emplacement',{req:true}),
    T('sn_int','N° série unité intérieure',{req:true,na:true}),T('sn_ext','N° série unité extérieure',{req:true,na:true}),N('puiss','Puissance (plaque)','kW',{more:true}),
+   C('etat','État général, fixation et accès'),C('racc','Raccordements et protections (contrôle visuel)'),
+   N('p_eau','Pression du circuit d\'eau','bar',{req:true,when:g=>g('type')==='PAC air-eau'}),C('vase','Vase d\'expansion et soupape',{when:g=>g('type')==='PAC air-eau'}),
    S('mode',"Mode à l'essai",["Froid","Chaud"],{req:true}),
    N('t_rep','Air repris','°C',{req:true,when:g=>g('type')&&g('type')!=='PAC air-eau'}),N('t_souf','Air soufflé','°C',{req:true,when:g=>g('type')&&g('type')!=='PAC air-eau'}),ECART('t_rep','t_souf',{when:g=>g('type')!=='PAC air-eau'}),
    N('t_dep','Eau départ','°C',{req:true,when:g=>g('type')==='PAC air-eau'}),N('t_ret','Eau retour','°C',{req:true,when:g=>g('type')==='PAC air-eau'}),ECART('t_dep','t_ret',{when:g=>g('type')==='PAC air-eau'}),
@@ -654,7 +660,9 @@ const FICHES={
    C('fonc','Fonctionnement et régulation'),
    T('obs','Observations (codes défaut, bruits…)',{rows:2}),T('autres','Autres mesures selon la notice (pressions, intensité…)',{more:true})])]
   .concat([ST("Fin d'entretien",[S('etanch',"Contrôle d'étanchéité du fluide",["Fait (fiche FRI)","Non concerné","Non fait"],{bad:["Non fait"],box:["Non concerné","Non fait"],ph:'Pourquoi (fluide, charge, équivalent CO2 lus sur la plaque)',req:true}),
-   S('attest',"Attestation d'entretien",["Remise","À établir","Non requise"],{bad:["À établir"],box:["À établir","Non requise"],ph:'Pourquoi (type d\'appareil, puissance lue sur la plaque)',req:true}),T('conseil','Conseils au client',{rows:2,more:true}),T('prochain','Prochain entretien conseillé',{more:true,ph:'Ex. : avant l\'été 2027'})])]),{ar:false})},
+   S('attest',"Attestation d'entretien",["Remise","À établir","Non requise"],{bad:["À établir"],box:["Remise","À établir","Non requise"],ph:'N° et date si remise ; sinon pourquoi (type d\'appareil, puissance lue sur la plaque)',req:true}),
+   INFO('attinfo','L\'attestation d\'entretien réglementaire est un document séparé, à établir sur le modèle officiel quand l\'appareil entre dans son champ. Cette fiche PCS ne la remplace pas et ne certifie aucune conformité.'),
+   T('instr','Instruments de mesure utilisés (réf.)',{more:true,ph:'Thermomètre, manomètres…'}),T('conseil','Conseils au client',{rows:2,more:true}),T('prochain','Prochain entretien conseillé',{more:true,ph:'Ex. : avant l\'été 2027'})])]),{ar:false})},
 
  RDF:{n:"Recherche de fuite",dl:'Sinistre signalé',phSoft:true,ph:"Traces, zones testées, écrans des appareils, origine.",...INTERV([
   ST('Constat',[T('zone','Zone concernée (pièce, étage, traces)',{rows:2,req:true}),T('contexte','Depuis quand, quand ça empire',{rows:1}),T('present','Personne présente',{more:true}),
@@ -673,7 +681,7 @@ const FICHES={
 
  MES:{n:"PV de mise en service",dl:'Installation à mettre en service',ph:"Plaque signalétique, écran de réglage.",s:['demande',
   G('eqs','Équipements mis en service','Équipement',[T('eq','Appareil : marque, modèle',{req:true}),T('serie','N° de série',{req:true}),
-   C('prereq','Raccordements terminés'),C('secu','Sécurités contrôlées (notice)'),T('reglages','Réglages faits',{rows:2,req:true}),
+   T('proc','Procédure de mise en service suivie (notice, réf.)',{req:true}),C('prereq','Raccordements terminés'),C('secu','Sécurités contrôlées (notice)'),T('reglages','Réglages faits',{rows:2,req:true}),T('instr','Instruments de mesure utilisés',{more:true}),
    C('modes','Modes testés'),R('mesures','Mesures (valeurs de la notice)',['Point','Attendu','Mesuré','Unité'],{num:[2],unit:3,req:true,nj:true}),T('anom','Restrictions',{more:true})]),
   ST('Remise au client',[EXPL,DOCS,S('pv','PV spécifiques (frigo, hydraulique)',["Joints","Sans objet","À fournir"],{bad:["À fournir"],ph:'Lesquels',more:true})]),'photos','heures','suite','valid'],v:{...V_CLI,expl:false,h:'Validation'}},
 
@@ -685,10 +693,12 @@ const FICHES={
   'photos','heures','valid'],v:{cli:'req',l2:"Maître d'ouvrage / représentant",expl:false,h:'Validation'}},
 
  AEP:{n:"Essais réseaux EF / ECS",ph:"Manomètre au début et à la fin.",...CTRL([
-  ST('Ce qui est essayé',[M('reseau','Réseau',["Eau froide","Eau chaude","Bouclage"],{req:true}),T('zone','Zone / tronçon',{req:true}),T('matdn','Tube et diamètre',{more:true}),
+  ST('Ce qui est essayé',[M('reseau','Réseau',["Eau froide","Eau chaude","Bouclage"],{req:true}),T('zone','Zone / tronçon',{req:true}),T('plan','Plan / référence du réseau',{more:true}),T('matdn','Tube et diamètre',{more:true}),
+   C('support','Supportage, dilatation et protections'),C('acces','Vannes et purgeurs accessibles'),
+   S('rincage','Rinçage préalable',["Fait","Non requis","À faire"],{bad:["À faire"],box:["Non requis","À faire"],ph:'Pourquoi non requis / ce qui reste',req:true}),
    C('antiret','Clapets / disconnecteur / groupe de sécurité',{more:true,req:false}),ISOLE]),
-  ST("Essai d'étanchéité",[S('fluide_e',"Fluide d'essai",["Eau","Air / azote"],{req:true}),...PRESS,ETANCH,T('instr','Manomètre utilisé',{more:true})]),
-  ST('Remise en service',[N('p_serv','Pression de service','bar'),N('t_ecs','Eau chaude au point le plus loin','°C',{when:g=>has(g('reseau'),'Eau chaude')}),N('t_bouc','Retour bouclage','°C',{when:g=>has(g('reseau'),'Bouclage')})])])},
+  ST("Essai d'étanchéité",[S('fluide_e',"Fluide d'essai",["Eau","Air / azote"],{req:true}),...PRESS,N('t_essai','Température du fluide d\'essai','°C',{more:true}),T('stab','Stabilisation avant relevé (durée)',{more:true}),ETANCH,T('instr','Manomètre utilisé (réf.)',{req:true})]),
+  ST('Remise en service',[N('p_serv','Pression de service','bar'),N('p_def','Pression au point le plus défavorisé','bar',{more:true}),N('t_ecs','Eau chaude au point le plus loin','°C',{when:g=>has(g('reseau'),'Eau chaude')}),N('t_bouc','Retour bouclage','°C',{when:g=>has(g('reseau'),'Bouclage')})])])},
 
  CHH:{n:"Essais chauffage hydraulique",ph:"Manomètre pendant l'essai, vase d'expansion.",...CTRL([
   ST("Essai d'étanchéité",[T('circuit','Circuit essayé',{req:true}),ISOLE,...PRESS,ETANCH,N('p_max','Pression maxi de service','bar',{more:true}),T('instr','Manomètre utilisé',{more:true})]),
@@ -708,8 +718,12 @@ const FICHES={
   ST('Appareil',[T('eq','Marque, modèle, n° de série',{req:true}),T('fluide','Fluide',{req:true,ph:'R32, R410A…'}),N('charge',"Charge (plaque)",'kg',{req:true}),
    M('op','Opération',["Contrôle d'étanchéité","Épreuve azote","Réparation","Tirage au vide","Charge","Récupération"],{req:true}),T('habil','Attestation de capacité PCS n°',{more:true})]),
   ST('Contrôle / épreuve',[M('meth','Méthode',["Détecteur électronique","Produit moussant","Tenue en pression"],{req:true,when:g=>has(g('op'),"Contrôle d'étanchéité")||has(g('op'),'Épreuve azote')}),
+   T('proc','Procédure suivie (notice fabricant, référence)',{req:true,when:g=>has(g('op'),"Contrôle d'étanchéité")||has(g('op'),'Épreuve azote')}),
+   T('instr','Instrument utilisé (détecteur / manomètre, réf.)',{req:true,when:g=>has(g('op'),"Contrôle d'étanchéité")||has(g('op'),'Épreuve azote')}),
+   N('t_amb','Température ambiante','°C',{req:true,when:g=>has(g('op'),'Épreuve azote')}),T('stab','Stabilisation avant relevé (durée)',{more:true,when:g=>has(g('op'),'Épreuve azote')}),
    N('p_pres',"Pression d'épreuve (notice)",'bar',{req:true,when:g=>has(g('op'),'Épreuve azote')}),N('p_init','Pression au début','bar',{req:true,when:g=>has(g('op'),'Épreuve azote')}),
    N('p_fin','Pression à la fin','bar',{req:true,when:g=>has(g('op'),'Épreuve azote')}),N('duree','Durée','min',{req:true,when:g=>has(g('op'),'Épreuve azote')}),{...ECART_P,when:g=>has(g('op'),'Épreuve azote')&&ECART_P.when(g)},{...ETANCH,needs:null,needsF:g=>has(g('op'),'Épreuve azote')?['p_pres','p_init','p_fin','duree']:[]}]),
+  ST('Réparation',[T('rep_act','Réparation faite (où, quoi)',{req:true}),S('recontr','Recontrôle après réparation',["Fait, sans fuite","Fuite persistante","À programmer"],{bad:["Fuite persistante","À programmer"],ph:'Ce qui reste / date prévue',req:true})],{when:g=>has(g('op'),'Réparation')}),
   ST('Vide et fluide',[T('vide','Vide atteint (valeur, unité, durée)',{req:true,when:g=>has(g('op'),'Tirage au vide')}),
    N('ajout','Fluide ajouté','kg',{req:true,when:g=>has(g('op'),'Charge')}),N('recup','Fluide récupéré','kg',{req:true,when:g=>has(g('op'),'Récupération')}),
    INFO('cerfainfo','Fiche d\'intervention officielle <b>Cerfa n° 15497*04</b> obligatoire pour ces opérations : <a href="https://entreprendre.service-public.gouv.fr/vosdroits/R43122" target="_blank" rel="noopener">formulaire et notice</a>. Ce relevé PCS ne la remplace pas.',{when:g=>['Charge','Réparation',"Contrôle d'étanchéité",'Récupération','Tirage au vide'].some(o=>has(g('op'),o))}),
@@ -732,10 +746,11 @@ const FICHES={
 
  PAA:{n:"Autocontrôle PAC air-air",ph:"Unité extérieure, liaisons, unités intérieures, plaques.",...CTRL([
   ST('Installation',[S('config','Type',["Mono-split","Multi-split","Gainable"],{req:true}),T('ue','Unité extérieure : marque, modèle, n° série',{req:true}),
+   S('dim','Dimensionnement pièce par pièce',["Disponible","Non fourni"],{bad:["Non fourni"],ph:'Qui doit le fournir',req:true}),
    C('support','Support, plots, dégagements'),C('isol','Liaisons isolées et protégées'),C('elec','Alimentation et protection électrique'),T('liaisons','Liaisons : Ø, longueur, dénivelé',{more:true}),
    S('frigo','Épreuve, vide et charge',["Faits (fiche FRI)","À faire"],{bad:["À faire"],ph:'Ce qui reste',req:true})]),
   G('uis','Unités intérieures','Unité intérieure',[T('piece','Pièce',{req:true}),T('ref','Modèle, n° série',{more:true}),S('mode',"Mode à l'essai",["Froid","Chaud"],{req:true}),
-   N('t_rep','Air repris','°C',{req:true}),N('t_souf','Air soufflé','°C',{req:true}),ECART('t_rep','t_souf'),C('cond','Condensats testés')]),
+   N('t_rep','Air repris','°C',{req:true}),N('t_souf','Air soufflé','°C',{req:true}),ECART('t_rep','t_souf'),C('cond','Condensats testés'),C('regul','Régulation, commande et zone testées')]),
   ST('Gainable',[R('debits','Débits par bouche',['Bouche','Prévu','Mesuré','Unité'],{num:[2],unit:3})],{when:g=>g('config')==='Gainable'}),
   ST('Remise au client',[EXPL,DOCS])])},
 
@@ -744,14 +759,17 @@ const FICHES={
    C('support','Support, plots, évacuation dégivrage'),C('hydrau','Raccords hydrauliques et calorifuge'),C('secu','Soupape, vase, filtre, antigel'),C('elec','Alimentation et protection électrique'),
    S('split','Liaisons frigo',["Fiche FRI faite","Monobloc"],{req:true}),N('puiss','Puissance','kW',{more:true}),T('regime','Régime prévu',{more:true,ph:'ex. 45 / 40'})]),
   ST('Mise en eau et essais',[S('purge','Rincé, rempli, purgé',["Oui","À reprendre"],{bad:["À reprendre"],ph:'Ce qui reste',req:true}),N('p_froid','Pression à froid','bar',{req:true}),
-   N('t_dep','Départ','°C',{req:true}),N('t_ret','Retour','°C',{req:true}),ECART('t_dep','t_ret'),T('regl','Réglages (courbe, appoint, ECS)',{req:true}),C('modes','Chauffage / ECS / appoint testés'),
+   N('p_vase','Prégonflage du vase d\'expansion','bar',{more:true}),
+   N('t_dep','Départ','°C',{req:true}),N('t_ret','Retour','°C',{req:true}),ECART('t_dep','t_ret'),T('regl','Réglages (courbe, appoint, ECS)',{req:true}),C('modes','Chauffage / ECS / appoint testés'),T('instr','Instruments de mesure utilisés',{more:true}),
    N('debit','Débit','m³/h',{more:true}),N('t_ext','Température extérieure','°C',{more:true})]),
   ST('Remise au client',[EXPL,DOCS])])},
 
  PEE:{n:"Autocontrôle PAC eau-eau",ph:"PAC, départs captage, manomètres, écran.",...CTRL([
   ST('Installation',[T('eq','PAC : marque, modèle, n° série',{req:true}),S('captage','Captage',["Sondes","Capteurs horizontaux","Nappe"],{req:true}),T('fluide','Fluide captage et concentration',{req:true}),
    C('secu','Soupapes, vases, filtres'),C('elec','Alimentation et protection électrique'),S('etude','Étude du captage',["Disponible","Non disponible"],{bad:["Non disponible"],ph:'Qui doit la fournir',more:true})]),
-  ST('Mise en eau et essais',[S('purge','Circuits rincés, remplis, purgés',["Oui","À reprendre"],{bad:["À reprendre"],ph:'Ce qui reste',req:true}),N('p_prim','Pression captage','bar',{req:true}),N('p_sec','Pression chauffage','bar',{req:true}),
+  ST("Essais d'étanchéité (avant mise en service)",[S('et_prim','Circuit captage',["Sans fuite","Fuite","Non fait"],{bad:["Fuite","Non fait"],ph:'Où / pourquoi',req:true}),S('et_sec','Circuit chauffage',["Sans fuite","Fuite","Non fait"],{bad:["Fuite","Non fait"],ph:'Où / pourquoi',req:true}),
+   T('et_val','Pressions et durées des essais (captage / chauffage), procédure',{req:true,ph:'Ex. : captage 6 bar 2 h ; chauffage 4,5 bar 1 h ; notice'})]),
+  ST('Mise en service',[S('purge','Circuits rincés, remplis, purgés',["Oui","À reprendre"],{bad:["À reprendre"],ph:'Ce qui reste',req:true}),N('p_prim','Pression captage','bar',{req:true}),N('p_sec','Pression chauffage','bar',{req:true}),
    N('p1_dep','Captage départ','°C',{req:true}),N('p1_ret','Captage retour','°C',{req:true}),N('s_dep','Chauffage départ','°C',{req:true}),N('s_ret','Chauffage retour','°C',{req:true}),
    C('modes','Chauffage / ECS / appoint testés'),N('p1_deb','Débit captage','m³/h',{more:true}),N('s_deb','Débit chauffage','m³/h',{more:true})]),
   ST('Remise au client',[EXPL,DOCS])])},
@@ -763,17 +781,17 @@ const FICHES={
 
  VSF:{n:"Autocontrôle VMC simple flux",ph:"Caisson, rejet, chaque bouche.",...CTRL([
   ST('Installation',[S('type','Type',["Autoréglable","Hygro A","Hygro B"],{req:true}),T('eq','Caisson : marque, modèle',{req:true}),
-   C('caisson','Caisson fixé, accessible, alimenté'),TOL,TOLS,C('rejet',"Rejet extérieur (pas dans les combles)"),C('gaines','Gaines sans écrasement'),C('entrees',"Entrées d'air et détalonnage des portes")]),
-  G('mes','Mesures par bouche','Bouche',[T('piece','Pièce',{req:true}),S('nature','Mesure',["Débit (m³/h)","Pression (Pa)"],{req:true}),
+   C('compat','Caisson, bouches et entrées d\'air compatibles (avis technique / notice)'),C('caisson','Caisson fixé, accessible, alimenté'),TOL,TOLS,C('rejet',"Rejet extérieur (pas dans les combles)"),C('gaines','Gaines sans écrasement'),C('entrees',"Entrées d'air et détalonnage des portes")]),
+  G('mes','Mesures par bouche','Bouche',[T('piece','Pièce',{req:true}),S('modev','Mode',["Base","Pointe","Unique"],{req:true}),S('nature','Mesure',["Débit (m³/h)","Pression (Pa)"],{req:true}),
    N('presc','Prescrit','',{req:true}),N('val','Mesuré','',{req:true}),RESB,RESO],{n:2}),
-  ST('Fin',[T('instr','Appareil de mesure',{req:true}),DOCS])])},
+  ST('Fin',[T('instr','Appareil de mesure',{req:true}),T('condm','Conditions de mesure (portes, fenêtres, date)',{more:true}),DOCS])])},
 
  VDF:{n:"Autocontrôle VMC double flux",ph:"Caisson, filtres, prise d'air et rejet, bouches.",...CTRL([
-  ST('Installation',[T('eq','Caisson : marque, modèle',{req:true}),C('acces','Caisson et filtres accessibles'),TOL,TOLS,C('ext',"Prise d'air et rejet séparés"),
+  ST('Installation',[T('eq','Caisson : marque, modèle',{req:true}),C('compat','Caisson, bouches et réseau compatibles (étude / notice)'),C('acces','Caisson et filtres accessibles'),TOL,TOLS,C('ext',"Prise d'air et rejet séparés"),C('transf','Passages de transfert (détalonnage des portes)'),
    C('cond','Condensats, isolation, bypass'),C('gaines','Gaines étanches, isolées, non écrasées'),C('alarm','Commande et alarme filtres'),T('filtres','Filtres (type / classe)',{more:true})]),
-  G('mes','Débits par bouche','Bouche',[T('piece','Pièce',{req:true}),S('sens','Bouche',["Soufflage","Extraction"],{req:true}),
+  G('mes','Débits par bouche','Bouche',[T('piece','Pièce',{req:true}),S('sens','Bouche',["Soufflage","Extraction"],{req:true}),S('modev','Mode',["Nominal","Pointe","Réduit"],{req:true}),
    N('presc','Prescrit','m³/h',{req:true}),N('val','Mesuré','m³/h',{req:true}),RESB,RESO],{n:2}),
-  ST('Fin',[T('instr','Appareil de mesure',{req:true}),DOCS])])}
+  ST('Fin',[T('instr','Appareil de mesure',{req:true}),T('condm','Conditions de mesure (portes, fenêtres, date)',{more:true}),DOCS])])}
 };
 
 let state={seg:{},x:{},hours:[{n:'',p:[{d:'',f:''}]}],sig:{}};
@@ -876,8 +894,15 @@ function blockers(){const out=[];eachField((f,k,pre)=>{const lab=(pre?pre+' – 
   if(f.t==='seg'&&!f.nb&&f.bad.includes(fv(k)))out.push(lab+' : '+fv(k));
   if(f.t==='num'&&f.req&&fv(k+'#nm'))out.push(lab+' non mesuré');
   if(f.t==='calc'&&f.nc){const r=f.fn(numGetter(preOf(k)),numGetter(''));if(f.nc(r))out.push(lab+' : '+r+(pre?' ('+pre+')':''))}});return out}
-/* purge des brouillons de plus de 30 jours */
-try{const lim=Date.now()-30*864e5;Object.keys(localStorage).filter(k=>k.startsWith('pcs-f2-')).forEach(k=>{try{const d=JSON.parse(localStorage.getItem(k));if(!d.ts||d.ts<lim)localStorage.removeItem(k)}catch(e){localStorage.removeItem(k)}})}catch(e){}
+/* espaces de brouillons séparés TEST / PRODUCTION ; les anciens brouillons (pcs-f2-, pcs-int-) ne sont jamais modifiés ni supprimés */
+const ENV=TEST_BUILD?'T':'P',NS='pcs3-'+ENV+'-';
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function rid(n){const u=new Uint8Array(n);(window.crypto||{}).getRandomValues?crypto.getRandomValues(u):u.forEach((x,i)=>u[i]=Math.random()*256);return Array.from(u,x=>B32[x%32]).join('')}
+function h32(str){let h=0x811c9dc5;for(const ch of String(str)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h}
+function short(str,n){let h=h32(str),o='';for(let i=0;i<n;i++){o+=B32[h%32];h=Math.floor(h/32)}return o}
+const slug=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'').toLowerCase().slice(0,24)||'x';
+let DEV6='';function devId(){if(DEV6)return DEV6;try{let d=localStorage.getItem(NS+'dev6');if(!/^[A-Z2-9]{6}$/.test(d||'')){d=rid(6);localStorage.setItem(NS+'dev6',d)}DEV6=d}catch(e){DEV6=rid(6)}return DEV6}
+/* aucune purge automatique : un partage ouvert ne prouve pas la réception au bureau */
 
 
 const SEGS={
@@ -904,24 +929,47 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-seg] butto
 
 function mins(v){const m=/^(\d{1,2})[h:](\d{2})$/.exec(String(v||'').trim());return m?(+m[1])*60+(+m[2]):null}
 function isTest(){const d=String($('dossier').value||'').replace(/\s/g,'').toUpperCase();return TEST_BUILD||/^D-?2609(9\d)$/.test(d)}
-function q15(v){const m=mins(v);if(m==null)return v?String(v):'';const r=Math.round(m/15)*15%1440;return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0')}
+const hhmm=r=>String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');
+/* arrondi au quart d'heure le plus proche ; c=1 si l'arrondi passe minuit (23h53 -> 00h00 le lendemain) */
+function q15c(v){const m=mins(v);if(m==null)return{v:v?String(v):'',c:0};const r=Math.round(m/15)*15;return{v:hhmm(r%1440),c:r>=1440?1:0}}
+function q15(v){return q15c(v).v}
 function q15m(v){const m=mins(q15(v));return m}
 function span(p){const a=q15m(p.d),b=q15m(p.f);if(a==null||b==null)return 0;return b>=a?b-a:b+1440-a}
+/* intervalle absolu en minutes depuis 00h00 du jour de la fiche (J) ; j = jour d'arrivée (0 = J, 1 = J+1…) */
+function absI(p){const a=q15m(p.d);if(a==null||q15m(p.f)==null)return null;const s=(+p.j||0)*1440+a;return[s,s+span(p)]}
+function visitDay0(){const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(($('date').value||'').trim());return m?new Date(+m[3],m[2]-1,+m[1]):null}
+const JLAB=j=>j?'J+'+j+' ':'';
+/* contrôles heures : chevauchements (même personne), plages nulles */
+function hourIssues(){const ov=[],zero=[],zeroTot=[];state.hours.forEach((h,i)=>{const who=h.n||'intervenant '+(i+1);const I=[];
+  h.p.forEach((p,k)=>{const r=absI(p);if(!r)return;if(r[1]===r[0])zero.push(who+', plage '+(k+1));I.push([r[0],r[1],k])});
+  for(let x=0;x<I.length;x++)for(let z=x+1;z<I.length;z++){const A=I[x],B=I[z];const o=(A[0]<B[1]&&B[0]<A[1])||(A[0]===B[0]&&(A[1]===A[0]||B[1]===B[0]));if(o)ov.push(who+' : plages '+(A[2]+1)+' et '+(B[2]+1))}
+  if(I.length&&!durm(h))zeroTot.push(who)});return{ov,zero,zeroTot}}
 function fmtd(t){return t?Math.floor(t/60)+'h'+String(t%60).padStart(2,'0'):''}
 function durm(h){return (h.p||[]).reduce((s,p)=>s+span(p),0)}
 function dur(h){return fmtd(durm(h))}
 function durAll(){return state.hours.reduce((s,h)=>s+durm(h),0)}
 function paintAll(){const e=$('totall');if(!e)return;const n=state.hours.filter(h=>durm(h)>0).length;e.style.display=n>1?'':'none';e.innerHTML='Total heures-personnes : <b>'+(fmtd(durAll())||'—')+'</b>'}
+/* signature d'affichage (nuit, 0 min, jour) : on ne redessine que si elle change */
+let HSIG='';const hsig=()=>JSON.stringify(state.hours.map(h=>h.p.map(p=>[+p.j||0,q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d),!!absI(p)&&span(p)===0])));
 const hfix=h=>h.p?h:{n:h.n||'',p:[{d:h.d||'',f:h.f||''},{d:h.d2||'',f:h.f2||''}]};
-function drawHours(){state.hours=state.hours.map(hfix);state.hours.forEach(h=>h.p.forEach(p=>{p.d=q15(p.d);p.f=q15(p.f)}));
+function drawHours(){state.hours=state.hours.map(hfix);state.hours.forEach(h=>h.p.forEach(p=>{const c=q15c(p.d);p.d=c.v;p.j=Math.min(2,(+p.j||0)+c.c);p.f=q15(p.f)}));
  $('hours').innerHTML=state.hours.map((h,i)=>`<div class="hcard"><input data-h="${i}" data-k2="n" value="${esc(h.n)}" placeholder="${i?'Apprenti / 2e intervenant':'Technicien'}" aria-label="Nom intervenant ${i+1}">
- ${h.p.map((p,j)=>`<div class="plage"><div><label>Plage ${j+1} : arrivée</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="d" value="${esc(p.d)}"><button type="button" class="now" data-now="${i}.${j}.d">Maintenant</button></div><div><label>départ${q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':''}</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="f" value="${esc(p.f)}"><button type="button" class="now" data-now="${i}.${j}.f">Maintenant</button></div></div>`).join('')}
+ ${h.p.map((p,j)=>`<div class="pday"><label>Plage ${j+1} : jour d'arrivée</label><select data-h="${i}" data-p="${j}" data-k2="j">${[0,1,2].map(n=>`<option value="${n}"${(+p.j||0)===n?' selected':''}>${n?'J+'+n+(n===1?' (lendemain)':''):'J (date de la fiche)'}</option>`).join('')}</select>${h.p.length>1?`<button type="button" class="small" data-delp="${i}.${j}">Retirer la plage</button>`:''}${absI(p)&&span(p)===0?'<span class="zwarn">⚠ 0 min après arrondi au quart d\'heure</span>':''}</div><div class="plage"><div><label>arrivée</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="d" value="${esc(p.d)}"><button type="button" class="now" data-now="${i}.${j}.d">Maintenant</button></div><div><label>départ${q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':''}</label><input type="time" step="900" data-h="${i}" data-p="${j}" data-k2="f" value="${esc(p.f)}"><button type="button" class="now" data-now="${i}.${j}.f">Maintenant</button></div></div>`).join('')}
  <button class="small" type="button" data-addp="${i}">+ Ajouter une plage</button>
- <div class="htot">Total : <span id="tot${i}">${dur(h)||'—'}</span></div></div>`).join('')+'<div class="htot" id="totall"></div>';paintAll();
+ <div class="htot">Total : <span id="tot${i}">${dur(h)||'—'}</span></div></div>`).join('')+'<div class="htot" id="totall"></div>';paintAll();HSIG=hsig();
 }
-const onH=e=>{const t=e.target;if(t.dataset.h==null||!t.dataset.k2)return;const h=state.hours[t.dataset.h];if(t.dataset.k2==='n')h.n=t.value;else{const r=q15(t.value);h.p[t.dataset.p][t.dataset.k2]=r;if(e.type==='change'&&t.value!==r){drawHours();save();return}}$('tot'+t.dataset.h).textContent=dur(h)||'—';paintAll();save()};
+const onH=e=>{const t=e.target;if(t.dataset.h==null||!t.dataset.k2)return;const h=state.hours[t.dataset.h];const k2=t.dataset.k2;
+ if(k2==='n')h.n=t.value;
+ else if(k2==='j'){h.p[t.dataset.p].j=+t.value||0;drawHours();save();return}
+ else{const P=h.p[t.dataset.p],c=q15c(t.value);P[k2]=c.v;
+  if(e.type==='change'){let re=t.value!==c.v||hsig()!==HSIG;if(k2==='d'&&c.c&&t.dataset.carried!==t.value){P.j=Math.min(2,(+P.j||0)+1);re=true}t.dataset.carried=t.value;if(re){drawHours();save();return}}}
+ $('tot'+t.dataset.h).textContent=dur(h)||'—';paintAll();save()};
 $('hours').addEventListener('input',onH);$('hours').addEventListener('change',onH);$('hours').addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.p!=null&&t.value&&q15(t.value)!==t.value){onH({target:t,type:'change'})}});
-$('hours').addEventListener('click',e=>{const nb=e.target.closest('[data-now]');if(nb){const [i,j,k]=nb.dataset.now.split('.');const d=new Date();const m=Math.round((d.getHours()*60+d.getMinutes())/15)*15%1440;state.hours[i].p[j][k]=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');drawHours();save();return}const b=e.target.closest('[data-addp]');if(!b)return;state.hours[b.dataset.addp].p.push({d:'',f:''});drawHours();save()});
+$('hours').addEventListener('click',e=>{const nb=e.target.closest('[data-now]');if(nb){const [i,j,k]=nb.dataset.now.split('.');const d=new Date();let m=Math.round((d.getHours()*60+d.getMinutes())/15)*15,c=0;if(m>=1440){m-=1440;c=1}const P=state.hours[i].p[j];P[k]=hhmm(m);
+  if(k==='d'){const v0=visitDay0();let off=0;if(v0){const t0=new Date(d.getFullYear(),d.getMonth(),d.getDate());off=Math.round((t0-v0)/864e5);if(off<0||off>2)off=0}P.j=Math.min(2,off+c)}
+  drawHours();save();return}
+ const dp=e.target.closest('[data-delp]');if(dp){if(!confirm('Retirer cette plage horaire ?'))return;const [i2,j2]=dp.dataset.delp.split('.');state.hours[i2].p.splice(+j2,1);drawHours();save();return}
+ const b=e.target.closest('[data-addp]');if(!b)return;const H=state.hours[b.dataset.addp];const last=[...H.p].reverse().map(absI).find(Boolean);H.p.push({d:'',f:'',j:last?Math.min(2,Math.floor(last[1]/1440)):(+((H.p[H.p.length-1]||{}).j)||0)});drawHours();save()});
 $('addh').onclick=()=>{state.hours.push({n:'',p:[{d:'',f:''}]});drawHours();save()};
 
 /* signatures */
@@ -945,8 +993,10 @@ const FIELDS=['dossier','date','client','adresse','tech','contact','objet','cons
 let key='brouillon';
 function collect(){const o={};FIELDS.forEach(f=>o[f]=$(f).value);return{...state,f:o,ts:Date.now()}}
 function apply(d){if(!d)return;state={...state,...d,f:undefined};if(d.f)FIELDS.forEach(f=>{if(d.f[f]!=null)$(f).value=d.f[f]});state.x=state.x||{};drawHours();renderSteps();paintSeg();growAll();for(const k in state.sig)pads[k]?.load(state.sig[k])}
-let t0;function save(){clearTimeout(t0);t0=setTimeout(()=>{try{localStorage.setItem('pcs-f2-'+key,JSON.stringify(collect()));$('saved').textContent='Brouillon enregistré sur ce téléphone à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('saved').textContent='Attention : brouillon non enregistré (mémoire du téléphone)'}},400)}
-function loadDraft(){try{return JSON.parse(localStorage.getItem('pcs-f2-'+key)||'null')}catch(e){return null}}
+let NOSAVE=false;function saveNow(){clearTimeout(t0);if(NOSAVE)return true;try{localStorage.setItem(NS+key,JSON.stringify(collect()));$('saved').classList.remove('bad');$('saved').textContent='Brouillon enregistré sur ce téléphone à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return true}catch(e){$('saved').classList.add('bad');$('saved').textContent='⚠ Brouillon NON enregistré (mémoire du téléphone pleine ?). N\'arrête pas la fiche avant de l\'avoir envoyée.';return false}}
+addEventListener('pagehide',()=>{saveNow()});addEventListener('beforeunload',()=>{saveNow()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});
+let t0;function save(){clearTimeout(t0);t0=setTimeout(()=>{if(NOSAVE)return;try{localStorage.setItem(NS+key,JSON.stringify(collect()));$('saved').textContent='Brouillon enregistré sur ce téléphone à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('saved').classList.add('bad');$('saved').textContent='⚠ Brouillon NON enregistré (mémoire du téléphone pleine ?). N\'arrête pas la fiche avant de l\'avoir envoyée.'}},400)}
+function loadDraft(){try{return JSON.parse(localStorage.getItem(NS+key)||'null')}catch(e){return null}}
 
 function prefill(r){
  const v={dossier:r.dossier,date:r.date,client:r.client,adresse:r.adresse,tech:r.technicien,contact:r.contact,objet:r.objet,sn1:r.technicien,sn2:r.client};
@@ -961,24 +1011,70 @@ drawHours();renderSteps();paintSeg();growAll();
 
 const P=new URLSearchParams((location.hash||'').slice(1));
 const KEYS={client:'c',dossier:'d',date:'j',technicien:'t',adresse:'a',contact:'p',objet:'o'};
-let VIS=1;
+let LEGACY='';let VIS=1,VID='',VREF='',VFROM='';
+/* identité de visite : paramètre v du lien (rendez-vous d'agenda), sinon identifiant local stable créé sur ce téléphone */
 function boot(){
  const r={};for(const k in KEYS)r[k]=P.get(KEYS[k])||'';
  const has=Object.values(r).some(Boolean);
- const base=FC+'|'+(r.dossier||r.client||'brouillon')+'|'+r.date;let vis=1;try{vis=+localStorage.getItem('pcs-vis-'+base)||1}catch(e){}VIS=vis;key=base+'|v'+vis;
- $('visit').hidden=!has;$('visn').textContent='Visite n° '+vis+' sur ce dossier';$('newvis').onclick=()=>{if(!confirm('Commencer une nouvelle fiche pour une autre visite sur ce dossier ? La fiche actuelle reste enregistrée.'))return;try{localStorage.setItem('pcs-vis-'+base,vis+1)}catch(e){}location.reload()};
- apply(loadDraft());
+ const vRaw=(P.get('v')||'').trim(),vOk=/^[A-Za-z0-9_-]{4,128}$/.test(vRaw);
+ const techS=slug(r.technicien);
+ const ctx=vOk?'v:'+vRaw:'m:'+FC+'|'+(r.dossier||r.client||'brouillon')+'|'+r.date;
+ const ptrK=NS+'ptr|'+ctx+'|'+techS;
+ let ptr=null;try{ptr=JSON.parse(localStorage.getItem(ptrK)||'null')}catch(e){}
+ const fresh=!ptr||!ptr.cur;
+ if(fresh)ptr={cur:(vOk?'A':'L')+rid(8),all:[]};
+ if(!ptr.all.includes(ptr.cur))ptr.all.push(ptr.cur);
+ try{localStorage.setItem(ptrK,JSON.stringify(ptr))}catch(e){}
+ VID=ptr.cur;VIS=ptr.all.indexOf(VID)+1;VFROM=vOk?'agenda':'local';
+ VREF=short((vOk?vRaw+'|'+VIS:VID)+'|'+techS,5);
+ key='d|'+FC+'|'+VID+'|'+techS;
+  const d0=loadDraft();
+ /* ancien brouillon de la version TEST précédente : proposé seulement si UN seul candidat non partagé, même technicien exact ; copie, l'original reste intact */
+ if(!vOk&&TEST_BUILD&&!(d0&&d0.ts)&&r.technicien){try{const base=FC+'|'+(r.dossier||r.client||'brouillon')+'|'+r.date,pre='pcs-f2-'+base+'|v';
+  const cand=Object.keys(localStorage).filter(k=>k.startsWith(pre)&&/^\d+$/.test(k.slice(pre.length))).map(k=>{try{return[k,JSON.parse(localStorage.getItem(k))]}catch(e){return null}}).filter(x=>x&&x[1]&&!x[1].sent);
+  const tn=x=>String(x||'').trim();const ok=cand.filter(([k,o])=>{const t=tn(o.f&&o.f.tech)||tn(o.hours&&o.hours[0]&&o.hours[0].n);return t&&t===tn(r.technicien)});
+  const used=JSON.parse(localStorage.getItem(NS+'legacyUsed')||'[]');
+  if(ok.length===1&&cand.length===1&&!used.includes(ok[0][0])){const [lk,o]=ok[0];const lb=$('legbox');lb.hidden=false;
+   lb.innerHTML='Un brouillon de l\'ancienne version TEST existe pour <b>'+esc(r.technicien)+'</b> sur ce dossier (modifié le '+esc(o.ts?new Date(o.ts).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'?')+'). <button type="button" id="legyes">Reprendre ce brouillon (copie, l\'original reste intact)</button><button type="button" id="legno">Ignorer</button>';
+   $('legyes').onclick=()=>{try{localStorage.setItem(NS+key,localStorage.getItem(lk));used.push(lk);localStorage.setItem(NS+'legacyUsed',JSON.stringify(used));localStorage.setItem(NS+'legacyPh|'+key,lk.slice(7))}catch(e){alert('Copie impossible : mémoire du téléphone.');return}NOSAVE=true;clearTimeout(t0);location.reload()};
+   $('legno').onclick=()=>{lb.hidden=true}}
+  else if(ok.length>1||cand.length>1){const lb=$('legbox');lb.hidden=false;lb.textContent='Plusieurs anciens brouillons TEST existent pour ce dossier : aucun n\'est repris automatiquement (ils restent intacts sur ce téléphone).'}}catch(e){}}
+ try{LEGACY=localStorage.getItem(NS+'legacyPh|'+key)||''}catch(e){}
+ $('visit').hidden=!has;
+ $('visn').textContent='Fiche réf. '+VREF+(VIS>1?' · visite n° '+VIS:'')+' · '+(d0&&d0.ts?'reprise du brouillon du '+new Date(d0.ts).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'nouvelle fiche')+(vOk?'':' (fiche locale à ce téléphone)');
+ $('newvis').onclick=()=>{if(!confirm('Commencer une NOUVELLE fiche pour une autre visite ? La fiche actuelle reste enregistrée sur ce téléphone.'))return;
+  if(!saveNow()){alert('Le brouillon actuel n\'a pas pu être enregistré : envoie d\'abord la fiche.');return}
+  try{ptr.cur='L'+rid(8);ptr.all.push(ptr.cur);localStorage.setItem(ptrK,JSON.stringify(ptr))}catch(e){alert('Mémoire du téléphone pleine : nouvelle visite impossible.');return}location.reload()};
+ const others=ptr.all.filter(id=>id!==VID).map(id=>{let o=null;try{o=JSON.parse(localStorage.getItem(NS+'d|'+FC+'|'+id+'|'+techS)||'null')}catch(e){}return{id,o,n:ptr.all.indexOf(id)+1}}).filter(x=>x.o);
+ if(others.length){const vl=$('vlist');vl.hidden=false;vl.innerHTML='Autres fiches de ce rendez-vous sur ce téléphone :'+others.map(x=>`<button type="button" data-vgo="${esc(x.id)}">Visite n° ${x.n} · réf. ${esc(short((vOk?vRaw+'|'+x.n:x.id)+'|'+techS,5))} · ${esc(x.o.f&&x.o.f.tech||r.technicien||'')} · ${esc(x.o.f&&x.o.f.date||'')} · ${x.o.sent?'partage ouvert le '+new Date(x.o.sent).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'brouillon du '+new Date(x.o.ts).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</button>`).join('');
+  vl.querySelectorAll('[data-vgo]').forEach(bt=>bt.onclick=()=>{if(!saveNow()){alert('Le brouillon actuel n\'a pas pu être enregistré.');return}try{ptr.cur=bt.dataset.vgo;localStorage.setItem(ptrK,JSON.stringify(ptr))}catch(e){return}location.reload()})}
+ apply(d0);
  if(state.sent){showDone();$('sentwarn').hidden=false;$('sentwarn').textContent='Partage déjà ouvert le '+new Date(state.sent).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+'. Si c\'est une autre visite, touche « Nouvelle visite ».'}
  if(has)prefill(r);else $('gen').hidden=false;
  loadPhotos();
 }
 $('g_fiche').innerHTML=Object.entries(FICHES).map(([k,v])=>`<option value="${k}">${k} - ${esc(v.n)}</option>`).join('');
+/* repli sans partage : PDF + chaque photo + archive .zip (aucun envoi automatique) */
+function crc32(u){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function zipFiles(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const now=new Date(),dt=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dd=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+ for(const f of files){const data=new Uint8Array(await f.arrayBuffer()),nm=enc.encode(f.name),crc=crc32(data);const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nm,data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length}
+ const csz=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+async function showDl(files,base,text){const box=$('dlfiles');box.innerHTML='';$('dlto').textContent=BUREAU;$('dlsubj').textContent=text;
+ const add=(blob,nm,lab,cls)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.className='dlf'+(cls?' '+cls:'');a.textContent=lab;box.appendChild(a)};
+ files.forEach((f,i)=>add(f,f.name,(i?'⬇ Photo : ':'⬇ PDF : ')+f.name));
+ if(files.length>1){try{add(await zipFiles(files),base+' - fiche et photos.zip','⬇ Secours : tout en une archive (.zip), PDF + '+(files.length-1)+' photo(s)','zip');const n=document.createElement('p');n.textContent='Joins de préférence le PDF et les photos séparément : une archive seule n\'est pas rangée automatiquement dans SharePoint.';box.appendChild(n)}catch(e){}}
+ $('dl').hidden=false;window.scrollTo(0,0)}
+$('dlclose').onclick=()=>{$('dl').hidden=true};
 function showDone(){$('done').hidden=false;$('donetxt').textContent='Partage ouvert le '+new Date(state.sent).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+(state.sentName?' pour « '+state.sentName+' »':'')+'. Destinataire attendu : '+BUREAU+'.';window.scrollTo(0,0)}
 $('reopen').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer : rouvrir et modifier';setTimeout(()=>{delete b.dataset.sure;b.textContent='Rouvrir la fiche pour la modifier'},4000);return}$('done').hidden=true};
 $('donenew').onclick=()=>$('newvis').click();
 $('genbtn').onclick=async()=>{
  const q=new URLSearchParams();if($('g_fiche').value!=='INT')q.set('f',$('g_fiche').value);const m={client:'g_client',dossier:'g_dossier',date:'g_date',technicien:'g_tech',adresse:'g_adresse',contact:'g_contact',objet:'g_objet'};
- for(const k in m){const v=$(m[k]).value.trim();if(v)q.set(KEYS[k],v)}
+ for(const k in m){const v=$(m[k]).value.trim();if(v)q.set(KEYS[k],v)}q.set('v','B'+rid(9));
  const url=location.origin+location.pathname+'#'+q.toString();
  $('genout').hidden=false;$('genout').textContent=url;
  try{await navigator.clipboard.writeText(url);$('genout').textContent='Lien copié : '+url}catch(e){}
@@ -987,8 +1083,10 @@ addEventListener('hashchange',()=>location.reload());
 /* photos */
 let photos=[];const MAXPH=15;
 const idb=()=>new Promise((res,rej)=>{const o=indexedDB.open('pcs-int',1);o.onupgradeneeded=()=>o.result.createObjectStore('ph');o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
-async function savePhotos(){try{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('ph','readwrite');tx.objectStore('ph').put(photos,key);tx.oncomplete=ok;tx.onerror=()=>ko(tx.error);tx.onabort=()=>ko(tx.error)});$('phwarn').hidden=true}catch(e){$('phwarn').hidden=false;$('phwarn').textContent='Attention : photos non enregistrées sur ce téléphone (mémoire pleine ?). Ne ferme pas la page avant d\'avoir envoyé la fiche.'}}
-async function loadPhotos(){try{const d=await idb();const r=d.transaction('ph').objectStore('ph').get(key);r.onsuccess=()=>{photos=r.result||[];drawPhotos()}}catch(e){}}
+async function savePhotos(){try{const d=await idb();await new Promise((ok,ko)=>{const tx=d.transaction('ph','readwrite');tx.objectStore('ph').put(photos,NS+key);tx.oncomplete=ok;tx.onerror=()=>ko(tx.error);tx.onabort=()=>ko(tx.error)});$('phwarn').hidden=true}catch(e){$('phwarn').hidden=false;$('phwarn').textContent='Attention : photos non enregistrées sur ce téléphone (mémoire pleine ?). Ne ferme pas la page avant d\'avoir envoyé la fiche.'}}
+async function loadPhotos(){try{const d=await idb();const r=d.transaction('ph').objectStore('ph').get(NS+key);r.onsuccess=async()=>{photos=r.result||[];
+ if(!photos.length&&LEGACY){try{const r2=d.transaction('ph').objectStore('ph').get(LEGACY);r2.onsuccess=()=>{if((r2.result||[]).length){photos=r2.result;drawPhotos();savePhotos()}}}catch(e){}}
+ drawPhotos()}}catch(e){}}
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res({src:c.toDataURL('image/jpeg',.72),w:c.width,h:c.height})};img.onerror=rej;img.src=u})}
 function drawPhotos(){
  if($('nophbox'))$('nophbox').hidden=!(FI.phSoft&&!photos.length);
@@ -1025,14 +1123,14 @@ function makePDF(){
   if(!rows.length)return;if(cols)draw(cols,true);rows.forEach((r,i)=>draw(r,false,i%2))}
  head();
  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text(clean(FI.n),M,y+4);
- doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(clean('Dossier '+($('dossier').value||'-')+'   ·   '+($('date').value||'')),W-M,y+4,{align:'right'});y+=11;
+ doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(clean('Dossier '+($('dossier').value||'-')+'   ·   '+($('date').value||'')+'   ·   Réf. '+VREF),W-M,y+4,{align:'right'});y+=11;
  const v=f=>$(f).value.trim();
  const S=k=>state.seg[k]||'';
  const KV=(rows)=>{rows=rows.filter(r=>String(r[1]??'').trim());if(rows.length){table(null,rows,[62,CW-62]);y+=3}};
  title('Chantier');KV([['Client',v('client')],['Adresse',v('adresse')],['Contact sur place',v('contact')],['Technicien',v('tech')],[$('lab_objet').textContent.replace(' (rempli par le bureau)',''),v('objet')]]);
  const SEC={
   ar:()=>{},prot:()=>{},demande:()=>{},photos:()=>{},valid:()=>{},
-  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>(q15(p.d)||'?').replace(':','h')+' - '+(q15(p.f)||'?').replace(':','h')+(q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length>1)rows.push(['Total heures-personnes','',fmtd(durAll())]);if(rows.length){title('Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
+  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>JLAB(+p.j||0)+(q15(p.d)||'?').replace(':','h')+' - '+(q15(p.f)||'?').replace(':','h')+(q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length>1)rows.push(['Total heures-personnes','',fmtd(durAll())]);if(rows.length){title('Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
   suite:()=>{const sv=S('suite');if(!sv)return;title($('h_suite').textContent.replace(/^\d+\.\s*/,''));KV([[sv==='Devis à faire'?(isTest()?'TEST FICTIF - PAS DE DEVIS':'DEVIS À FAIRE'):sv==='Réserves à lever'?'RÉSERVES À LEVER':sv==='À revenir'?'À REVENIR':'Suite',SEGS.suite.box.includes(sv)?v('suite_desc'):sv]])}};
  if(FI.s.includes('ar')||FI.s.includes('prot')){const r=[];if(FI.s.includes('ar'))r.push(['Constat conforme à la demande',S('ar')+(S('ar')==='Non'&&v('constat')?' : '+v('constat'):'')]);if(FI.s.includes('prot'))r.push(['Protections et coupures',S('prot')]);if(r.some(x=>x[1])){title(FI.s.includes('ar')?"Arrivée et protection":"Protection");KV(r)}}
  const stepPDF=st=>{
@@ -1078,8 +1176,9 @@ $('pdf').onclick=async()=>{
  if(FI.s.includes('prot')&&!state.seg.prot)go('Protection','sec_prot');
  if(FI.s.includes('heures')){let any=false;state.hours.forEach((h,i)=>{const P=h.p.filter(p=>p.d||p.f);if(P.length&&!h.n.trim())go('Heures : nom de l\'intervenant '+(i+1),'sec_heures');
   P.forEach((p,j)=>{if(!p.d||!p.f)go('Heures : '+(h.n||'intervenant '+(i+1))+', plage '+(h.p.indexOf(p)+1)+' incomplète','sec_heures');else any=true});
-  const I=P.filter(p=>p.d&&p.f).map(p=>{const a=mins(p.d);let b=mins(p.f);if(b<a)b+=1440;return[a,b]});
-  for(let x=0;x<I.length;x++)for(let z=x+1;z<I.length;z++)if(I[x][0]<I[z][1]&&I[z][0]<I[x][1])go('Heures : plages qui se chevauchent pour '+(h.n||'intervenant '+(i+1)),'sec_heures')});
+});
+  const HI=hourIssues();HI.ov.forEach(t=>go('Heures : plages qui se chevauchent ('+t+'). Corrige l\'heure ou le jour d\'arrivée','sec_heures'));
+  HI.zeroTot.forEach(t=>go('Heures : '+t+' a 0 min après arrondi au quart d\'heure. Corrige les heures','sec_heures'));
   if(!any)go('Heures : au moins une plage complète','sec_heures')}
  if(FI.s.includes('suite')&&!state.seg.suite)go($('h_suite').textContent.replace(/^\d+\.\s*/,''),'sec_suite');
  if(FI.s.includes('suite')&&SEGS.suite.box.includes(state.seg.suite)&&!$('suite_desc').value.trim())go('Détail de la suite','suite_desc');
@@ -1094,21 +1193,22 @@ $('pdf').onclick=async()=>{
  const POS=['Terminé','Conforme'];if(FI.s.includes('suite')&&POS.includes(state.seg.suite)){const bl=blockers();if(bl.length)go('« '+state.seg.suite+' » impossible : '+bl.slice(0,3).join(' ; ')+(bl.length>3?'…':'')+'. Choisis '+(FC==='INT'||FI.v===V_CLI||!FI.suite?'« À revenir » ou « Devis à faire »':'« Réserves à lever »')+' ou corrige après un nouvel essai','sec_suite')}
  m.dataset.all=miss.map(x=>x[0]).join(' | ');
  if(miss.length){m.innerHTML='<b>À compléter ('+miss.length+') :</b> '+miss.slice(0,6).map(x=>esc(x[0])).join(' · ')+(miss.length>6?' …':'');const el=typeof miss[0][1]==='string'?$(miss[0][1]):miss[0][1];el?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(FI.s.includes('heures')){const z=hourIssues().zero;if(z.length&&!confirm('Plage de moins de 8 minutes, comptée 0 min après arrondi au quart d\'heure : '+z.join(', ')+'.\nLa garder telle quelle dans la fiche ?')){m.textContent='Corrige ou retire la plage à 0 min, puis recommence.';$('sec_heures')?.scrollIntoView({block:'center'});return}}
  if(!window.jspdf){m.textContent='Création du PDF indisponible (connexion ?).';return}
  const doc=makePDF();
  const d=($('date').value||'').split('/').reverse().join('-')||new Date().toLocaleDateString('fr-CA');
  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+'h'+String(now.getMinutes()).padStart(2,'0');
  const who=($('tech').value.trim()||$('sn1').value.trim()).split(/\s+/)[0]||'';
- const name=[$('dossier').value.trim()||$('client').value.trim()||'Sans dossier',FI.n.replace(/'/g,' ').replace(/ \/ /g,' - '),d,hm+(VIS>1?' V'+VIS:'')+(who?' '+who:'')].join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
+ state.gen=(state.gen||0)+1;const GEN=state.gen+'-'+devId();saveNow();
+ /* nom : dossier - type - AAAA-MM-JJ - HHhMM Prénom - REFVISITE-génération-téléphone (ex. K3F9Q-1-A7B2C9) */
+ const name=[$('dossier').value.trim()||$('client').value.trim()||'Sans dossier',FI.n.replace(/'/g,' ').replace(/ \/ /g,' - '),d,hm+(who?' '+who:''),VREF+'-'+GEN].join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.pdf';
  const files=[new File([doc.output('blob')],name,{type:'application/pdf'})];
  const base=name.replace(/\.pdf$/,'');
  photos.forEach((p,i)=>{const bin=atob(p.src.split(',')[1]),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);files.push(new File([u],base+' - photo '+(i+1)+(p.t?' '+p.t.toLowerCase():'')+'.jpg',{type:'image/jpeg'}))});
  const text='Fiche '+base+({'Devis à faire':isTest()?' - TEST FICTIF - PAS DE DEVIS':' - DEVIS A FAIRE','À revenir':' - A REVENIR','Réserves à lever':' - RESERVES'}[state.seg.suite]||'');
  if(navigator.canShare&&navigator.canShare({files})){
-  try{await navigator.share({files,title:base,text});state.sent=Date.now();state.sentName=base;save();showDone();m.textContent='PDF créé. Dans le menu, choisis Mail, envoie à '+BUREAU+', puis vérifie que le mail est bien parti (le partage seul ne prouve pas l\'envoi).'}catch(e){m.textContent=e.name==='AbortError'?'Envoi annulé.':'Partage impossible, réessayez.'}
- }else{
-  const a=document.createElement('a');a.href=URL.createObjectURL(files[0]);a.download=name;a.click();m.textContent='PDF téléchargé (partage indisponible). À envoyer à '+BUREAU+' avec les photos.';
- }
+  try{await navigator.share({files,title:base,text});state.sent=Date.now();state.sentName=base;save();showDone();m.textContent='PDF créé. Dans le menu, choisis Mail, envoie à '+BUREAU+', puis vérifie que le mail est bien parti (le partage seul ne prouve pas l\'envoi).'}catch(e){if(e.name==='AbortError')m.textContent='Envoi annulé.';else{showDl(files,base,text);m.textContent='Partage impossible : fichiers proposés au téléchargement (rien n\'est envoyé).'}}
+ }else{showDl(files,base,text);m.textContent='Partage indisponible : fichiers proposés au téléchargement (rien n\'est envoyé).'}
 };
 }
 </script>
