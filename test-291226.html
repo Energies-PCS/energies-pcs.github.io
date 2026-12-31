@@ -37,8 +37,8 @@ input:focus,textarea:focus{outline:2px solid var(--or);border-color:var(--or)}
 .pt b{display:block;font-size:15px;margin-bottom:6px}
 .seg{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
 .seg button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:bold;min-width:56px}
-.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
-.seg button.nc[aria-pressed=true]{background:#b3261e;border-color:#b3261e}
+.seg button[aria-pressed=true]{background:#FFB35C;color:#00135F;border-color:light-dark(#00135F,#FFCF91);box-shadow:inset 0 0 0 1px currentColor}
+.seg button.nc[aria-pressed=true]{background:#FF9BA0;color:#440A0E;border-color:light-dark(#8B1C24,#FFCBCE)}
 [data-seg]{display:grid!important}
 [data-seg] button{min-height:46px;padding:4px}
 .hint{font-size:13px;color:var(--mute);margin:0 0 6px}
@@ -53,9 +53,11 @@ select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 6p
 .rowl select{padding:8px 4px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fbfcfd,#0e1638);color:inherit}
 .visit{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);margin-top:8px}.visit button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:bold;padding:0 10px}
 .warn{background:#fff4e5;border:1px solid var(--or);border-radius:8px;padding:10px;margin-bottom:10px;font-size:14px;color:#00135F}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:22px;background:transparent;font-weight:bold}.chips button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:22px;background:transparent;font-weight:bold}.chips button[aria-pressed=true]{background:#FFB35C;color:#00135F;border-color:light-dark(#00135F,#FFCF91);box-shadow:inset 0 0 0 1px currentColor}
 .numrow{display:flex;align-items:center;gap:8px}.numrow input{max-width:130px}.numrow span{font-weight:bold;min-width:30px}
-.nm{margin-left:auto;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:13px;font-weight:bold}.nm[aria-pressed=true]{background:#5a6478;color:#fff}
+.nm{margin-left:auto;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:13px;font-weight:bold}.nm[aria-pressed=true]{background:#D2E5FF;color:#00135F;border-color:light-dark(#00135F,#D2E5FF);box-shadow:inset 0 0 0 1px currentColor}
+/* PCS TEST 31-12 — choix distinct même sans perception des couleurs. */
+.seg button[aria-pressed=true]::before,.chips button[aria-pressed=true]::before,.nm[aria-pressed=true]::before{content:"✓ ";font-weight:900}
 .nmbox,.xbox{margin-top:6px}
 .calc{margin:10px 0 2px;font-size:15px}
 .rowc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}.rowc label{font-size:12px;margin-top:4px}
