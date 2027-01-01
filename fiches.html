@@ -13,6 +13,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helveti
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,input,textarea,select{font:inherit;color:inherit}
 h2{font-size:18px;margin:0 0 10px;color:var(--ink)}
+/* CHJ uniquement : conserver les vrais contrôles horaires iPhone, alléger l'affichage. */
+.chj-compact .hcard{padding:8px;margin-bottom:8px}
+.chj-compact .hcard .now{display:none}
+.chj-compact .hcard .pday{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0}
+.chj-compact .hcard .pday label{margin:0;font-size:12px}
+.chj-compact .hcard .pday select{width:auto;min-width:0;padding:5px;font-size:12px}
+.chj-compact .hcard .pday .small{font-size:12px}
+.chj-compact .hcard .plage label{margin:4px 0}
+.chj-compact #chj_identity summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}
+.chj-compact #sec_valid #photos{margin-top:5px}
 </style>
 </head>
 <body>
@@ -638,6 +648,9 @@ const V_TECH={cli:'opt',l2:"Client / maître d'ouvrage (facultatif)",expl:false,
 const INTERV=(steps,x={})=>({s:['demande',...(x.ar===false?[]:['ar']),'prot',...steps,'photos','heures','suite','valid'],v:V_CLI,...x});
 const CTRL=(steps,x={})=>({s:['demande',...steps,'photos','heures','suite','valid'],v:V_TECH,suite:SUITE_CTRL,dl:'Travaux concernés',...x});
 const FICHES={
+ CHJ:{n:"Rapport journalier chantier",dl:"Travaux prévus / consignes",ph:"Photos seulement si utiles (avant, pendant, après).",s:['demande',
+ ST('Travaux du jour',[T('trav_j','Travaux réalisés (zones et quantités)',{rows:3,req:true,ph:'Ex. R+1 : 12 m de réseau posés, 3 appareils raccordés'}),T('reste_j','Reste à faire / blocage / matériel manquant',{rows:2,ph:'Facultatif : suite, pièces, difficultés ou matériel utilisé à signaler au bureau'})]),
+ 'heures','photos','valid'],v:{cli:'none',expl:false,h:'Photos et signature'}},
  INT:{n:"Bon d'intervention",...INTERV([ST('Travaux réalisés',[TRAV,MAT,ESSAI,S('fin','Installation remise en service, chantier rangé',["Oui","Non"],{bad:["Non"],ph:'Ce qui reste coupé, démonté ou à ranger, et pourquoi',req:true})])])},
 
  DEP:{n:"Diagnostic et dépannage",dl:'Panne signalée',ph:"Plaque signalétique, code défaut, pièce en cause.",...INTERV([
@@ -839,6 +852,20 @@ if(FI.suite){$('h_suite').textContent=FI.suite.h}
 $('h_valid').textContent=FI.v.h;
 if(!FI.v.expl)$('explbox').hidden=true;
 if(FI.v.cli==='none')$('clibox').hidden=true;else $('lab_sn2').textContent=FI.v.l2+' — nom';
+if(FC==='CHJ'){
+ document.body.classList.add('chj-compact');
+ document.querySelector('label[for="tech"]').textContent='Référent équipe';
+ document.querySelector('label[for="sn1"]').textContent='Référent équipe PCS — nom';
+ $('sec_heures').querySelector('.hint').textContent="Heures réelles par personne : ajoute une plage après chaque pause. Arrondi au quart d’heure.";
+ const info=$('dossier').closest('section');
+ const box=document.createElement('details');box.id='chj_identity';const sum=document.createElement('summary');sum.textContent='Infos chantier / consignes';box.append(sum);
+ const orig=[...info.children].filter(e=>e.tagName!=='H2');orig.forEach(e=>box.appendChild(e));
+ const demande=$('sec_demande');[...demande.children].filter(e=>e.tagName!=='H2').forEach(e=>box.appendChild(e));demande.hidden=true;
+ info.append(box);
+ const chip=document.createElement('p');chip.className='hint';chip.textContent='Suivi interne • chantier en cours • pas de réception';info.insertBefore(chip,box);
+ const photosSec=$('sec_photos'),validSec=$('sec_valid');[...photosSec.children].filter(e=>e.tagName!=='H2').reverse().forEach(e=>validSec.insertBefore(e,$('h_valid').nextSibling));photosSec.hidden=true;
+ if(!HP.get('c')||!HP.get('j')||(!HP.get('d')&&!HP.get('a'))||!HP.get('t'))box.open=true;
+}
 const X=()=>state.x;
 const fv=k=>X()[k];
 const toNum=v=>{v=String(v??'').replace(',','.').replace(/\s/g,'');return v!==''&&/^-?\d+(\.\d+)?$/.test(v)?+v:null};
@@ -975,7 +1002,7 @@ function fmtd(t){return t?Math.floor(t/60)+'h'+String(t%60).padStart(2,'0'):''}
 function durm(h){return (h.p||[]).reduce((s,p)=>s+span(p),0)}
 function dur(h){return fmtd(durm(h))}
 function durAll(){return state.hours.reduce((s,h)=>s+durm(h),0)}
-function paintAll(){const e=$('totall');if(!e)return;const n=state.hours.filter(h=>durm(h)>0).length;e.style.display=n>1?'':'none';e.innerHTML='Total heures-personnes : <b>'+(fmtd(durAll())||'—')+'</b>'}
+function paintAll(){const e=$('totall');if(!e)return;const n=state.hours.filter(h=>durm(h)>0).length;e.style.display=n>1||FC==='CHJ'?'':'none';e.innerHTML='Total heures-personnes : <b>'+(fmtd(durAll())||'—')+'</b>'}
 /* signature d'affichage (nuit, 0 min, jour) : on ne redessine que si elle change */
 let HSIG='';const hsig=()=>JSON.stringify(state.hours.map(h=>h.p.map(p=>[+p.j||0,q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d),!!absI(p)&&span(p)===0])));
 const hfix=h=>h.p?h:{n:h.n||'',p:[{d:h.d||'',f:h.f||''},{d:h.d2||'',f:h.f2||''}]};
@@ -1165,15 +1192,15 @@ function makePDF(){
   if(!rows.length)return;if(cols){doc.setFontSize(8.5);const fl=Math.min(45,Math.max(...rows[0].map((c,i)=>doc.splitTextToSize(clean(c),widths[i]-2*pad).length)));room((fl+1)*lh+4*pad);draw(cols,true)}rows.forEach((r,i)=>draw(r,false,i%2))}
  head();
  {
- doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text(clean(FI.n),M,y+4);
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text(clean(FI.n),M,y+4);if(FC==='CHJ')y+=7;
  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text(clean('Dossier '+($('dossier').value||'-')+'   ·   '+($('date').value||'')+'   ·   Réf. '+VREF),W-M,y+4,{align:'right'});y+=11;
  const v=f=>$(f).value.trim();
  const S=k=>state.seg[k]||'';
  const KV=(rows)=>{rows=rows.filter(r=>String(r[1]??'').trim());if(rows.length){table(null,rows,[62,CW-62]);y+=3}};
- title('Chantier');KV([['Client',v('client')],['Adresse',v('adresse')],['Contact sur place',v('contact')],['Technicien',v('tech')],[$('lab_objet').textContent.replace(' (rempli par le bureau)',''),v('objet')]]);
+ title('Chantier');KV([['Client',v('client')],['Adresse',v('adresse')],['Contact sur place',v('contact')],[FC==='CHJ'?'Référent équipe':'Technicien',v('tech')],[$('lab_objet').textContent.replace(' (rempli par le bureau)',''),v('objet')]]);
  const SEC={
   ar:()=>{},prot:()=>{},demande:()=>{},photos:()=>{},valid:()=>{},
-  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>JLAB(+p.j||0)+(q15(p.d)||'?').replace(':','h')+' - '+(q15(p.f)||'?').replace(':','h')+(q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length>1)rows.push(['Total heures-personnes','',fmtd(durAll())]);if(rows.length){title('Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
+  heures:()=>{const rows=[];state.hours.forEach(h=>{const P=h.p.filter(p=>p.d||p.f);if(!P.length)return;rows.push([h.n||'-',P.map(p=>JLAB(+p.j||0)+(q15(p.d)||'?').replace(':','h')+' - '+(q15(p.f)||'?').replace(':','h')+(q15m(p.f)!=null&&q15m(p.d)!=null&&q15m(p.f)<q15m(p.d)?' (nuit)':'')).join(' / '),dur(h)])});if(rows.length>1||FC==='CHJ')rows.push(['Total heures-personnes','',fmtd(durAll())]);if(rows.length){title(FC==='CHJ'?'Heures réellement travaillées (pauses exclues)':'Heures');table(['Intervenant','Plages','Total'],rows,[50,CW-75,25]);y+=3}},
   suite:()=>{const sv=S('suite');if(!sv)return;title($('h_suite').textContent.replace(/^\d+\.\s*/,''));KV([[sv==='Devis à faire'?(isTest()?'TEST FICTIF - PAS DE DEVIS':'DEVIS À FAIRE'):sv==='Réserves à lever'?'RÉSERVES À LEVER':sv==='À revenir'?'À REVENIR':'Suite',SEGS.suite.box.includes(sv)?v('suite_desc'):sv]])}};
  if(FI.s.includes('ar')||FI.s.includes('prot')){const r=[];if(FI.s.includes('ar'))r.push(['Constat conforme à la demande',S('ar')+(S('ar')==='Non'&&v('constat')?' : '+v('constat'):'')]);if(FI.s.includes('prot'))r.push(['Protections et coupures',S('prot')]);if(r.some(x=>x[1])){title(FI.s.includes('ar')?"Arrivée et protection":"Protection");KV(r)}}
  const stepPDF=st=>{
@@ -1187,13 +1214,14 @@ function makePDF(){
  FI.s.forEach(x=>typeof x==='string'?SEC[x]():stepPDF(x));
  room(58);title('Validation');
  if(FI.v.expl&&S('expl'))KV([['Travaux expliqués au client',S('expl')]]);
- const sigs=[['pad1','TECHNICIEN PCS',v('sn1')],...(FI.v.cli==='none'?[]:[['pad2',clean(FI.v.l2.replace(' (facultatif)','')).toUpperCase(),v('sn2')]])];
+ const sigs=[['pad1',FC==='CHJ'?'REFERENT EQUIPE PCS':'TECHNICIEN PCS',v('sn1')],...(FI.v.cli==='none'?[]:[['pad2',clean(FI.v.l2.replace(' (facultatif)','')).toUpperCase(),v('sn2')]])];
  const sw=(CW-6)/2;sigs.forEach(([p,l,n],i)=>{const x=M+i*(sw+6);
   doc.setFillColor(...NAVY);doc.rect(x,y,sw,6,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(l,x+2,y+4.2);
   doc.setDrawColor(200,206,214);doc.rect(x,y+6,sw,32);doc.setTextColor(...NAVY);doc.setFont('helvetica','normal');doc.text(clean('Nom : '+n+'   ·   '+v('date')),x+2,y+10.5);
   if(state.sig[p])doc.addImage(state.sig[p],'PNG',x+4,y+12,sw-8,(sw-8)*150/600);
   else if(p==='pad2'&&v('motif')){doc.setFontSize(8);doc.text(doc.splitTextToSize(clean('Pas de signature : '+v('motif')),sw-4),x+2,y+16)}});
  y+=41;
+ if(FC==='CHJ'){doc.setFontSize(7.5);doc.setTextColor(90,100,120);doc.text('Chantier en cours - suivi interne, sans reception des travaux.',M,y)}
  if(FI.v.cli!=='none'){doc.setFontSize(7.5);doc.setTextColor(90,100,120);doc.text('Signature client : valide le passage et les travaux décrits, sans valider de prestation supplémentaire.',M,y)}
  if(!photos.length&&FI.phSoft&&v('nophoto')){y+=8;title('Photos');KV([['Aucune photo',v('nophoto')]])}
  if(photos.length){
@@ -1218,9 +1246,10 @@ $('pdf').onclick=async()=>{
  missing().forEach(([t,k])=>go(t,document.querySelector(`[data-k="${CSS.escape(k)}"],[data-xseg="${CSS.escape(k)}"],[data-xmulti="${CSS.escape(k)}"],[data-nm="${CSS.escape(k)}"],[data-rk="${CSS.escape(k)}"]`)));
  if(FI.s.includes('ar')&&!state.seg.ar)go("À l'arrivée : le constat correspond ?",'sec_ar');
  if(FI.s.includes('prot')&&!state.seg.prot)go('Protection','sec_prot');
- if(FI.s.includes('heures')){let any=false;state.hours.forEach((h,i)=>{const P=h.p.filter(p=>p.d||p.f);if(P.length&&!h.n.trim())go('Heures : nom de l\'intervenant '+(i+1),'sec_heures');
+ if(FI.s.includes('heures')){let any=false;state.hours.forEach((h,i)=>{const P=h.p.filter(p=>p.d||p.f);if(FC==='CHJ'&&h.n.trim()&&!P.length)go('Heures : '+h.n+' sans plage travaillée','sec_heures');if(P.length&&!h.n.trim())go('Heures : nom de l\'intervenant '+(i+1),'sec_heures');
   P.forEach((p,j)=>{if(!p.d||!p.f)go('Heures : '+(h.n||'intervenant '+(i+1))+', plage '+(h.p.indexOf(p)+1)+' incomplète','sec_heures');else any=true});
 });
+  if(FC==='CHJ'){const seen=new Set();state.hours.forEach(h=>{const n=h.n.trim().replace(/\s+/g,' ').toLowerCase();if(n&&seen.has(n))go('Heures : personne en double ('+h.n+')','sec_heures');if(n)seen.add(n)})}
   const HI=hourIssues();HI.ov.forEach(t=>go('Heures : plages qui se chevauchent ('+t+'). Corrige l\'heure ou le jour d\'arrivée','sec_heures'));
   HI.zeroTot.forEach(t=>go('Heures : '+t+' a 0 min après arrondi au quart d\'heure. Corrige les heures','sec_heures'));
   if(!any)go('Heures : au moins une plage complète','sec_heures')}
@@ -1231,12 +1260,12 @@ $('pdf').onclick=async()=>{
  if(FI.capReq&&photos.some(p=>!(p.cap||'').trim()))go('Légende de chaque photo','sec_photos');
  if(FI.capReq&&photos.some(p=>!p.t))go('Avant / Pendant / Après pour chaque photo','sec_photos');
  if(FI.v.expl&&!state.seg.expl)go('Travaux expliqués au client','explbox');
- if(!$('sn1').value.trim())go('Nom du technicien','sn1');
- if(!pads.pad1.has())go('Signature du technicien','pad1');
+ if(!$('sn1').value.trim())go(FC==='CHJ'?'Nom du référent équipe':'Nom du technicien','sn1');
+ if(!pads.pad1.has())go(FC==='CHJ'?'Signature du référent équipe':'Signature du technicien','pad1');
  if(FI.v.cli==='req'&&!pads.pad2.has()&&!$('motif').value.trim())go('Signature du client ou motif','pad2');
  const POS=['Terminé','Conforme'];if(FI.s.includes('suite')&&POS.includes(state.seg.suite)){const bl=blockers();if(bl.length)go('« '+state.seg.suite+' » impossible : '+bl.slice(0,3).join(' ; ')+(bl.length>3?'…':'')+'. Choisis '+(FC==='INT'||FI.v===V_CLI||!FI.suite?'« À revenir » ou « Devis à faire »':'« Réserves à lever »')+' ou corrige après un nouvel essai','sec_suite')}
  m.dataset.all=miss.map(x=>x[0]).join(' | ');
- if(miss.length){m.innerHTML='<b>À compléter ('+miss.length+') :</b> '+miss.slice(0,6).map(x=>esc(x[0])).join(' · ')+(miss.length>6?' …':'');const el=typeof miss[0][1]==='string'?$(miss[0][1]):miss[0][1];el?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(miss.length){m.innerHTML='<b>À compléter ('+miss.length+') :</b> '+miss.slice(0,6).map(x=>esc(x[0])).join(' · ')+(miss.length>6?' …':'');const el=typeof miss[0][1]==='string'?$(miss[0][1]):miss[0][1];if(FC==='CHJ'&&el?.closest('#chj_identity'))$('chj_identity').open=true;el?.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(FI.s.includes('heures')){const z=hourIssues().zero;if(z.length&&!confirm('Plage de moins de 8 minutes, comptée 0 min après arrondi au quart d\'heure : '+z.join(', ')+'.\nLa garder telle quelle dans la fiche ?')){m.textContent='Corrige ou retire la plage à 0 min, puis recommence.';$('sec_heures')?.scrollIntoView({block:'center'});return}}
  if(!window.jspdf){m.textContent='Création du PDF indisponible (connexion ?).';return}
  const doc=makePDF();
